@@ -26,6 +26,12 @@ on:
 permissions:
   contents: read
 
+# Every leg runs in bash (the windows runner's default is pwsh; the
+# steps below are POSIX shell and rely on git-bash's curl/sha256sum).
+defaults:
+  run:
+    shell: bash
+
 jobs:
   gate:
     name: published rows present?
@@ -145,6 +151,14 @@ jobs:
             chmod 755 "$tool$exe"
           done
           echo "$bin" >> "$GITHUB_PATH"
+          # GITHUB_PATH applies to LATER steps only — put the CLI on
+          # PATH in this step too (the windows runner hands $RUNNER_TEMP
+          # in windows form; cygpath normalizes it for git-bash).
+          if command -v cygpath >/dev/null 2>&1; then
+            export PATH="$(cygpath -u "$bin"):$PATH"
+          else
+            export PATH="$bin:$PATH"
+          fi
           tebako --version
 
       - name: Add the published registry and install the tools
