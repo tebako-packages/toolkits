@@ -59,8 +59,16 @@ shim_asset="tebako-shim-${RELEASE#v}-${INFIX}${exe}"
 base="https://github.com/${REPO}/releases/download/${RELEASE}"
 mkdir -p "$DEST"
 sums="$DEST/SHA256SUMS.${RELEASE}"
-[ -f "$sums" ] || fetch "${base}/SHA256SUMS" "$sums"
-# Cross-check: the recipe pins must match the release's own sums (a drifted
+if [ ! -f "$sums" ]; then
+  # The release's write-once per-asset .sha256 sidecars are the trust
+  # anchors (the aggregate SHA256SUMS monolith is retired, tebako#1323).
+  : > "$sums"
+  for sidecar_asset in "$tebako_asset" "$shim_asset"; do
+    fetch "${base}/${sidecar_asset}.sha256" "${sums}.${sidecar_asset}"
+    cat "${sums}.${sidecar_asset}" >> "$sums"
+  done
+fi
+# Cross-check: the recipe pins must match the release's own sidecars (a drifted
 # pin fails loudly, never a silent fetch of the wrong bytes).
 for pair in "$tebako_asset:$TEBAKO_SHA" "$shim_asset:$SHIM_SHA"; do
   asset="${pair%%:*}"; want="${pair##*:}"
