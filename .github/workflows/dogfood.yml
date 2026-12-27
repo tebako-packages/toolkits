@@ -127,7 +127,7 @@ jobs:
     steps:
       - name: Install the tebako CLI from the release (sha256-verified)
         # The recipe pins are the trust anchor, cross-checked against the
-        # release's own SHA256SUMS (both anchored). The binaries land under
+        # release's own per-asset .sha256 sidecars (both anchored). The binaries land under
         # their BARE names: the CLI locates the dispatcher beside its own
         # current_exe (linux resolves through /proc/self/exe) — a
         # version-named real file breaks that sibling lookup (exit 74).
@@ -138,10 +138,11 @@ jobs:
           bin="$RUNNER_TEMP/tebako-bin"
           mkdir -p "$bin" && cd "$bin"
           base="https://github.com/tamatebako/tebako/releases/download/$TEBAKO_RELEASE"
-          curl -fsSLO --retry 5 --retry-all-errors --retry-delay 3 "$base/SHA256SUMS"
+          : > SHA256SUMS
           for pair in "tebako:$TEBAKO_SHA256" "tebako-shim:$SHIM_SHA256"; do
             tool="${pair%%:*}"; want="${pair##*:}"
             asset="$tool-${TEBAKO_RELEASE#v}-${{ matrix.infix }}${exe}"
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "$base/$asset.sha256" >> SHA256SUMS
             curl -fsSLO --retry 5 --retry-all-errors --retry-delay 3 "$base/$asset"
             got="$(sha "$asset")"
             [ "$got" = "$want" ] || { echo "::error::pin mismatch for $asset: recipe=$want got=$got"; exit 1; }

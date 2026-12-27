@@ -178,7 +178,7 @@ cross_check_sums() {
 # download_tfs DESTDIR REPO RELEASE TRIPLET EXPECTED_SHA256
 # Downloads tfs-<version>-<infix>[.exe] from the tamatebako/tebako
 # release as tfs[.exe]. The recipe pin (tools.tfs.sha256.<infix>) is the
-# trust anchor AND is cross-checked against the release's own SHA256SUMS
+# trust anchor AND is cross-checked against the release's own per-asset .sha256 sidecar
 # (both anchored — the same rule the workflow pin checks follow).
 download_tfs() {
   local destdir="$1" repo="$2" release="$3" triplet="$4" want="$5"
@@ -187,10 +187,10 @@ download_tfs() {
   exe=""; case "$triplet" in *-windows-ucrt) exe=".exe" ;; esac
   asset="tfs-${release#v}-${infix}${exe}"
   base="https://github.com/${repo}/releases/download/${release}"
-  sums="${destdir}/SHA256SUMS.${release}"
+  sums="${destdir}/${asset}.sha256"
   mkdir -p "$destdir"
   if [ ! -f "$sums" ]; then
-    fetch "${base}/SHA256SUMS" "$sums"
+    fetch "${base}/${asset}.sha256" "$sums"
   fi
   got="$(awk -v a="$asset" '$2 == a {print $1}' "$sums")"
   if [ "$got" != "$want" ]; then
@@ -214,10 +214,10 @@ download_tebako() {
   exe=""; case "$triplet" in *-windows-ucrt) exe=".exe" ;; esac
   asset="tebako-${release#v}-${infix}${exe}"
   base="https://github.com/${repo}/releases/download/${release}"
-  sums="${destdir}/SHA256SUMS.${release}"
+  sums="${destdir}/${asset}.sha256"
   mkdir -p "$destdir"
   if [ ! -f "$sums" ]; then
-    fetch "${base}/SHA256SUMS" "$sums"
+    fetch "${base}/${asset}.sha256" "$sums"
   fi
   got="$(awk -v a="$asset" '$2 == a {print $1}' "$sums")"
   if [ "$got" != "$want" ]; then
